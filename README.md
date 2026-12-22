@@ -1,2 +1,2 @@
 ## Voices Helpers plugin
-An Omeka Classic plugin that uses the item metadata to add a big link to the corresponding record on the CSU Institutional Repository when viewing as admin. Adds data-driven project stats to dashboard with timed cache. Adds new element set for holding storing collection details. Fairly-specific to the Cleveland Voices project.
+An Omeka Classic plugin that uses the item metadata to add a big link to the corresponding record on the CSU Institutional Repository, adds data-driven project stats to dashboard with timed cache, adds new element set for storing collection details. Fairly-specific to the Cleveland Voices project.
