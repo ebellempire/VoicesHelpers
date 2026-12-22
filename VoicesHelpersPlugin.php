@@ -1,4 +1,8 @@
 <?php
+define('VOICES_HELPERS_CACHE_DIR', FILES_DIR . '/voices_helpers');
+define('VOICES_HELPERS_CACHE', VOICES_HELPERS_CACHE_DIR . '/cache.html');
+define('VOICES_HELPERS_LASTUPDATED', VOICES_HELPERS_CACHE_DIR . '/lastupdated.txt');
+
 class VoicesHelpersPlugin extends Omeka_Plugin_AbstractPlugin
 {
     const ELEMENT_SET_NAME = 'Voices Meta';
@@ -38,6 +42,15 @@ class VoicesHelpersPlugin extends Omeka_Plugin_AbstractPlugin
             $this->_db->getTable('ElementSet')->findByName(self::ELEMENT_SET_NAME)->delete();
         }
         $this->_uninstallOptions();
+        // Delete the project stats cache.
+        foreach (array(VOICES_HELPERS_CACHE, VOICES_HELPERS_LASTUPDATED) as $file) {
+            if (file_exists($file)) {
+                unlink($file);
+            }
+        }
+        if (is_dir(VOICES_HELPERS_CACHE_DIR)) {
+            @rmdir(VOICES_HELPERS_CACHE_DIR);
+        }
     }
 
     public function hookConfigForm()

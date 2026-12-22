@@ -1,6 +1,6 @@
 <?php
-define('LASTUPDATED', dirname(__FILE__).'../../cache/lastupdated.txt');
-define('CACHE', dirname(__FILE__).'../../cache/cache.html');
+// stands in for the Refresh link in the cached html, which is shared by all users
+define('VOICES_HELPERS_REFRESH_MARKER', '<!--voices-helpers-refresh-->');
 
 function displayNames($names=array(), $prefix=null, $suffix=null, $output=null){
 	if(!count($names)) return null;
@@ -118,12 +118,15 @@ function cacheAge($now){
 		date_default_timezone_set("America/New_York");
 		$now = time();
 	}
-	$lastupdated = file_get_contents(LASTUPDATED);
+	if(!file_exists(VOICES_HELPERS_LASTUPDATED) || !file_exists(VOICES_HELPERS_CACHE)){
+		return PHP_INT_MAX; // nothing cached yet
+	}
+	$lastupdated = (int)file_get_contents(VOICES_HELPERS_LASTUPDATED);
 	$ageseconds =  $now - $lastupdated; // compare unix timestamps
 	return $ageseconds;
 }
 
-function project_stats_html($data, $html = null){
+function project_stats_html($data, $now, $html = null){
 	if(!$data) return;
 	$cachenotify = 'Last cached: '.date("Y-m-d h:i:s A", $now);
 	$percentTranscribed = round($data['transcribed'] / $data['items'] * 100, 2).'%';
@@ -158,9 +161,27 @@ function project_stats_html($data, $html = null){
 		$html .= '† <em>'.__('Interview items are only assigned the Oral History item type after they have been transcribed.').'</em><br>';
 		$html .= '‡ <em>'.__('Note that misspellings and other metadata errors will effect the accuracy of these numbers. Totals have been rectified to account for the %1s individuals documented as having participated in more than one role over time – these individuals are counted once in the total as expected and once in a single role-subtotal (e.g. if a particpant was both an interviewee and an interviewer, they will only be counted as an interviewee). A total of %2s interviewees returned to be interviewed again. A total of %3s interviewers have conducted more than one interview.', number_format($data['multirole']), number_format($data['returninterviewees']), number_format($data['returninterviewers']) ).'</em><br>';
 		$html .= '</p>';
-		$html .= '<p><small>&#9432; <em>'.$cachenotify.'</em></small></p>';
+		$html .= '<p><small>&#9432; <em>'.$cachenotify.'</em>'.VOICES_HELPERS_REFRESH_MARKER.'</small></p>';
 	$html .= '</section>';
 	return $html;
+}
+
+function add_refresh_link($html){
+	$link = '';
+	$user = current_user();
+	if($user && $user->role === 'super'){
+		$link = ' <a href="'.html_escape(url('voices-helpers/index/refresh')).'">'.__('Refresh').'</a>';
+	}
+	return str_replace(VOICES_HELPERS_REFRESH_MARKER, $link, $html);
+}
+
+// true only for a logged-in user on one of the given actions of a core (non-plugin) controller
+function is_admin_page($controller, $actions){
+	$request = Zend_Controller_Front::getInstance()->getRequest();
+	return current_user()
+		&& in_array($request->getModuleName(), array(null, 'default'), true)
+		&& $request->getControllerName() === $controller
+		&& in_array($request->getActionName(), $actions, true);
 }
 
 function dashboard_init($cacheexpire_seconds=3600, $html=null){
@@ -169,18 +190,19 @@ function dashboard_init($cacheexpire_seconds=3600, $html=null){
 	$age = cacheAge($now);
 	if($age < $cacheexpire_seconds){ // 3600 = 60 minutes unix epoch
 		// fetch and return cached html
-		return file_get_contents(CACHE);
+		return add_refresh_link(file_get_contents(VOICES_HELPERS_CACHE));
 	}else{
 		// (re)create html
 		$data = item_data_dashboard();
-		$html = project_stats_html($data);
-		// update timestamp
-		file_put_contents(LASTUPDATED, $now);
+		$html = project_stats_html($data, $now);
+		if(!is_dir(VOICES_HELPERS_CACHE_DIR)){
+			mkdir(VOICES_HELPERS_CACHE_DIR, 0775, true);
+		}
 		// update cache
-		file_put_contents(CACHE, $html);
+		file_put_contents(VOICES_HELPERS_CACHE, $html);
+		// update timestamp
+		file_put_contents(VOICES_HELPERS_LASTUPDATED, $now);
 		// return html for js (see admin_footer)
-		return $html;
+		return add_refresh_link($html);
 	}
-
-
 }

@@ -1,14 +1,24 @@
+<?php if(is_admin_page('index', array('index'))): ?>
 <script>
 let dashboardPanelsContainer = document.querySelector('body.index .panels');
+if(dashboardPanelsContainer){
+	let stats = '<?php echo dashboard_init();?>';
+	dashboardPanelsContainer.innerHTML = stats + dashboardPanelsContainer.innerHTML;
+}
+</script>
+<style>
+	sup{
+		line-height: 0;
+	}
+</style>
+<?php endif; ?>
+<?php if(is_admin_page('items', array('show', 'edit'))): ?>
+<script>
 let editButtonsContainer = document.querySelector('body.items #edit.panel');
 let saveButtonsContainer = document.querySelector('body.items #save.panel');
 let url = null;
 let identifiers = null;
 
-if(dashboardPanelsContainer){
-	let stats = '<?php echo dashboard_init();?>';
-	dashboardPanelsContainer.innerHTML = stats + dashboardPanelsContainer.innerHTML;
-}
 if(editButtonsContainer){
 	identifiers = document.querySelectorAll('#dublin-core-identifier .element-text');
 }
@@ -44,8 +54,4 @@ if(url){
 	}
 }
 </script>
-<style>
-	sup{
-		line-height: 0;
-	}
-</style>
+<?php endif; ?>
